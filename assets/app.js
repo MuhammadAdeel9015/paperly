@@ -266,12 +266,12 @@ async function requireWorkspaceRole(role) {
   try {
     const result = await getSignedInProfile();
     if (!result || result.profile.role !== role) {
-      location.replace("index.html");
+      location.replace("index.html#account-access");
       return null;
     }
     return result;
   } catch {
-    location.replace("index.html");
+    location.replace("index.html#account-access");
     return null;
   }
 }

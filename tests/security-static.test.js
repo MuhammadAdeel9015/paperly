@@ -31,6 +31,19 @@ test("public signup submits display data only, never an application role", async
   assert.doesNotMatch(signup[0], /\brole\s*:/);
 });
 
+test("workspace guard sends signed-out users to account access and still rejects other roles", async () => {
+  const frontend = await read("assets/app.js");
+  const guard = frontend.match(/async function requireWorkspaceRole\(role\) \{[\s\S]*?\n\}/)?.[0];
+  const index = await read("index.html");
+
+  assert.ok(guard, "workspace role guard should exist");
+  assert.equal((guard.match(/location\.replace\("index\.html#account-access"\)/g) || []).length, 2);
+  assert.match(guard, /if \(!result \|\| result\.profile\.role !== role\)/);
+  assert.match(guard, /return null;/);
+  assert.match(index, /<section[^>]*id="account-access"/);
+  assert.match(index, /<form id="login-form"/);
+});
+
 test("customer checkout accepts product ids and quantities, not browser prices", async () => {
   const routes = await read("src/server/routes.js");
   const workflow = await read("supabase/migrations/20261119124000_factory_workflows.sql");
