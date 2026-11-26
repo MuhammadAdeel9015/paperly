@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { after, before, test } from "node:test";
-import apiHandler from "../api/v1/[...path].js";
+import apiHandler from "../api/dispatch.js";
 
 let server;
 let baseUrl;
@@ -79,6 +79,13 @@ test("Vercel health function returns a minimal healthy response", async () => {
   assert.deepEqual(await response.json(), { status: "ok" });
 });
 
+test("auth profile route remains protected when no bearer token is supplied", async () => {
+  const response = await fetch(`${baseUrl}/api/v1/auth/me`);
+
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "Sign in to continue." });
+});
+
 test("unknown API routes return a JSON 404", async () => {
   const response = await fetch(`${baseUrl}/api/v1/not-implemented`);
 
@@ -86,9 +93,15 @@ test("unknown API routes return a JSON 404", async () => {
   assert.deepEqual(await response.json(), { error: "Not found" });
 });
 
+test("nested admin overview route reaches Express and remains auth-protected", async () => {
+  const response = await fetch(`${baseUrl}/api/v1/admin/overview`);
+
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "Sign in to continue." });
+});
+
 test("admin and customer APIs reject unauthenticated requests", async () => {
   const paths = [
-    "/api/v1/admin/overview",
     "/api/v1/admin/inventory",
     "/api/v1/customer/orders",
     "/api/v1/employee/tasks"

@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node src/server/dev-server.js",
-    "check": "node --check \"api/v1/[...path].js\" && node --check src/server/app.js && node --check src/server/auth.js && node --check src/server/supabase.js && node --check src/server/routes.js && node --check src/server/dev-server.js && node --check assets/app.js && node --check tests/health.test.js && node --check tests/security-static.test.js",
+    "check": "node --check api/dispatch.js && node --check src/server/app.js && node --check src/server/auth.js && node --check src/server/supabase.js && node --check src/server/routes.js && node --check src/server/dev-server.js && node --check assets/app.js && node --check tests/health.test.js && node --check tests/security-static.test.js",
     "test": "node --test"
   },
   "dependencies": {

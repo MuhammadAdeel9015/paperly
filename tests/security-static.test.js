@@ -13,6 +13,16 @@ test("service-role credentials are not referenced by browser files", async () =>
   assert.doesNotMatch(contents.join("\n"), /SUPABASE_SERVICE_ROLE_KEY|service_role/i);
 });
 
+test("Vercel sends the API subtree to one Express function", async () => {
+  const config = JSON.parse(await read("vercel.json"));
+
+  assert.deepEqual(config.rewrites, [
+    { source: "/api/v1/:path*", destination: "/api/dispatch" }
+  ]);
+  assert.match(await read("api/dispatch.js"), /export default app/);
+  await assert.rejects(() => read("api/v1/[...path].js"), { code: "ENOENT" });
+});
+
 test("public signup submits display data only, never an application role", async () => {
   const frontend = await read("assets/app.js");
   const signup = frontend.match(/auth\.signUp\(\{[\s\S]*?\n\s*\}\);/);
