@@ -1,0 +1,201 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paperly | Stationery & Registers</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+
+<body class="store-body">
+
+  <nav class="store-nav">
+    <a href="index.html" class="brand text-decoration-none">
+      <span class="brand-mark">P.</span>
+      <span>paperly</span>
+    </a>
+
+    <div class="d-none d-md-flex gap-4">
+      <a href="#shop" class="text-decoration-none text-dark">Shop</a>
+      <a href="#collections" class="text-decoration-none text-dark">Collections</a>
+      <a href="#about" class="text-decoration-none text-dark">Our story</a>
+    </div>
+
+    <div class="d-flex align-items-center gap-3">
+      <a href="#shop" class="text-decoration-none text-dark" id="customer-greeting">Shop</a>
+      <a href="#cart" class="text-decoration-none text-dark">
+        Bag <span id="cart-count">0</span>
+      </a>
+      <a href="#orders" class="text-decoration-none text-dark">My orders</a>
+      <a href="#" id="logout-button" class="text-decoration-none text-dark">Sign out ↗</a>
+    </div>
+  </nav>
+
+  <main>
+
+    <section class="store-hero">
+      <div class="hero-copy">
+        <p class="eyebrow">THOUGHTFULLY MADE · BUILT TO LAST</p>
+        <h1>Make room for<br>better ideas.</h1>
+        <p>
+          Quality registers, notebooks and everyday stationery,
+          carefully made for work, study and everything in between.
+        </p>
+        <a href="#shop" class="btn-dark text-decoration-none d-inline-block">
+          Explore the collection ↗
+        </a>
+        <div class="hero-note">
+          <span>01 / 03</span>
+          <span>Paper goods for everyday progress</span>
+        </div>
+      </div>
+
+      <div class="hero-image">
+        <img
+          src="https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1200&q=85"
+          alt="Notebook and writing desk"
+          loading="eager">
+      </div>
+    </section>
+
+    <section class="shop-section" id="collections">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">THE PAPERLY COLLECTION</p>
+          <h2>Find your everyday essential.</h2>
+        </div>
+        <p>Simple, useful stationery made for the way you work.</p>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <a href="#shop" class="category-card text-decoration-none">
+            <img src="https://images.unsplash.com/photo-1531346878377-a5be20888e57?auto=format&fit=crop&w=600&q=80" alt="Notebooks">
+            <span>Notebooks ↗</span>
+          </a>
+        </div>
+        <div class="col-6 col-md-3">
+          <a href="#shop" class="category-card text-decoration-none">
+            <img src="https://images.unsplash.com/photo-1517842645767-c639042777db?auto=format&fit=crop&w=600&q=80" alt="Registers">
+            <span>Registers ↗</span>
+          </a>
+        </div>
+        <div class="col-6 col-md-3">
+          <a href="#shop" class="category-card text-decoration-none">
+            <img src="https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=600&q=80" alt="Office stationery">
+            <span>Office essentials ↗</span>
+          </a>
+        </div>
+        <div class="col-6 col-md-3">
+          <a href="#shop" class="category-card text-decoration-none">
+            <img src="https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=600&q=80" alt="Creative supplies">
+            <span>Creative supplies ↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="shop-section" id="shop">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">CURATED FOR YOU</p>
+          <h2>Popular essentials.</h2>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <input
+            id="product-search"
+            class="form-control"
+            type="search"
+            placeholder="Search products..."
+            aria-label="Search products">
+          <select id="category-filter" class="form-select" aria-label="Filter category">
+            <option value="all">All products</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="product-grid" id="product-grid" aria-live="polite">
+        <p class="text-muted">Loading the current catalog…</p>
+      </div>
+      <p id="no-products" class="text-muted mt-4" hidden>No products match your search.</p>
+    </section>
+
+    <section class="story-section" id="about">
+      <div>
+        <p class="eyebrow">MADE FOR THE DETAILS</p>
+        <h2>Good work deserves<br>good paper.</h2>
+      </div>
+      <p>
+        From the first page of a new notebook to the final entry in a
+        well-used register, Paperly believes everyday tools should be
+        dependable, practical and thoughtfully designed.
+      </p>
+    </section>
+
+    <section class="shop-section" id="cart">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">YOUR SELECTION</p>
+          <h2>Your shopping bag.</h2>
+        </div>
+      </div>
+
+      <div class="panel p-4">
+        <div id="cart-items">
+          <p class="text-muted mb-0">Your bag is currently empty.</p>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+          <strong>Estimated total</strong>
+          <strong id="cart-total">PKR —</strong>
+        </div>
+        <div class="row g-3 mt-2" id="shipping-fields">
+          <div class="col-md-6">
+            <label class="form-label" for="shipping-line1">Delivery address</label>
+            <input id="shipping-line1" class="form-control" autocomplete="street-address" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" for="shipping-city">City</label>
+            <input id="shipping-city" class="form-control" autocomplete="address-level2" required>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label" for="shipping-postal">Postal code</label>
+            <input id="shipping-postal" class="form-control" autocomplete="postal-code">
+          </div>
+        </div>
+        <button class="btn-dark mt-3" id="checkout-button" type="button">
+          Continue to checkout ↗
+        </button>
+        <p class="small text-muted mt-2 mb-0" id="checkout-status" aria-live="polite">
+          Prices and order totals are confirmed by the server.
+        </p>
+      </div>
+    </section>
+
+    <section class="shop-section" id="orders">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ORDER HISTORY</p>
+          <h2>Track your purchases.</h2>
+        </div>
+      </div>
+      <div id="customer-orders" aria-live="polite">
+        <p class="text-muted">Sign in to view your orders.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="store-footer">
+    <a href="index.html" class="brand text-decoration-none">
+      <span class="brand-mark">P.</span>
+      <span>paperly</span>
+    </a>
+    <span>Thoughtfully made paper goods.</span>
+    <span>© 2026 Paperly</span>
+  </footer>
+
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>

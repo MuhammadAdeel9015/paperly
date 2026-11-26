@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee Workspace | Paperly</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+
+<body class="app-body">
+
+  <aside class="sidebar">
+    <a href="index.html" class="brand text-decoration-none">
+      <span class="brand-mark">P.</span>
+      <span>paperly</span>
+    </a>
+
+    <p class="side-label">MY WORKSPACE</p>
+    <a href="#" class="side-link active"><span>▦</span> Overview</a>
+    <a href="#tasks" class="side-link"><span>▤</span> My tasks</a>
+    <a href="#orders" class="side-link"><span>▧</span> Orders</a>
+    <a href="#inventory" class="side-link"><span>▥</span> Inventory</a>
+
+    <p class="side-label mt-4">ACCOUNT</p>
+    <a href="#profile" class="side-link"><span>♙</span> My profile</a>
+    <a href="#help" class="side-link"><span>⚙</span> Help & support</a>
+
+    <div class="side-bottom">
+      <div class="avatar" id="employee-avatar">—</div>
+      <div>
+        <strong id="employee-sidebar-name">Employee</strong>
+        <small>Production Employee</small>
+      </div>
+      <a href="#" id="logout-button" class="logout" title="Logout">↗</a>
+    </div>
+  </aside>
+
+  <main class="app-main">
+
+    <header class="topbar">
+      <div class="crumb">Workspace / <strong>Employee overview</strong></div>
+      <div class="top-actions">
+        <span class="date-label">Employee workspace</span>
+        <button class="icon-btn" aria-label="Notifications">♧</button>
+        <div class="avatar-small" id="employee-avatar-small">—</div>
+      </div>
+    </header>
+
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">EMPLOYEE WORKSPACE</p>
+        <h1 id="employee-welcome">Welcome to your workspace.</h1>
+        <p class="text-muted">Your production tasks and assigned work for today.</p>
+      </div>
+      <span class="status-pill processing" id="employee-status">Account active</span>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat-card">
+        <div class="stat-top">
+          <span>Assigned tasks</span>
+          <span class="stat-icon">▤</span>
+        </div>
+        <h2 id="employee-task-count">—</h2>
+        <p class="text-muted">Assigned to your account</p>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-top">
+          <span>In production</span>
+          <span class="stat-icon">▧</span>
+        </div>
+        <h2 id="employee-active-count">—</h2>
+        <p class="text-muted">Currently in progress</p>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-top">
+          <span>Completed today</span>
+          <span class="stat-icon">✓</span>
+        </div>
+        <h2 id="employee-completed-count">—</h2>
+        <p class="text-muted">Completed tasks</p>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-top">
+          <span>Inventory alerts</span>
+          <span class="stat-icon">!</span>
+        </div>
+        <h2 id="employee-material-count">—</h2>
+        <p class="text-muted">Materials assigned to tasks</p>
+      </article>
+    </section>
+
+    <section class="content-grid mt-4" id="tasks">
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Assigned production tasks</h3>
+            <p>Work assigned to your account</p>
+          </div>
+          <a href="#orders" class="text-link">View orders ↗</a>
+        </div>
+
+        <div id="employee-task-list" aria-live="polite">
+          <p class="text-muted">Loading assigned production tasks…</p>
+        </div>
+      </div>
+
+      <div class="panel" id="inventory">
+        <div class="panel-head">
+          <div>
+            <h3>Inventory alerts</h3>
+            <p>Materials requiring attention</p>
+          </div>
+          <span class="status-pill pending" id="employee-material-status">Live task materials</span>
+        </div>
+
+        <div id="employee-material-list" aria-live="polite">
+          <p class="text-muted">Task materials appear after tasks are assigned.</p>
+        </div>
+
+        <p class="text-muted small mt-3 mb-0">
+          Report stock shortages to the administrator before production is affected.
+        </p>
+      </div>
+    </section>
+
+    <section class="panel table-panel mt-4" id="orders">
+      <div class="panel-head">
+        <div>
+          <h3>Assigned orders</h3>
+          <p>Orders currently assigned to your department</p>
+        </div>
+        <span class="status-pill processing" id="employee-order-count">— active orders</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>ORDER ID</th>
+              <th>PRODUCT</th>
+              <th>QUANTITY</th>
+              <th>DUE DATE</th>
+              <th>PRIORITY</th>
+              <th>STATUS</th>
+            </tr>
+          </thead>
+          <tbody id="employee-orders">
+            <tr><td colspan="6" class="text-muted">Loading assigned work…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel mt-4" id="profile">
+      <div class="panel-head">
+        <div>
+          <h3>My work profile</h3>
+          <p>Employee account information</p>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <small class="text-muted">Employee name</small>
+          <p class="mb-0"><strong id="employee-profile-name">—</strong></p>
+        </div>
+        <div class="col-md-4">
+          <small class="text-muted">Department</small>
+          <p class="mb-0"><strong id="employee-profile-department">—</strong></p>
+        </div>
+        <div class="col-md-4">
+          <small class="text-muted">Account role</small>
+          <p class="mb-0"><strong>Employee</strong></p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="app-foot" id="help">
+      Paperly Factory Management System
+      <span>Employee workspace</span>
+    </footer>
+
+  </main>
+
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>

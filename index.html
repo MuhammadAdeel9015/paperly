@@ -1,0 +1,224 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Paperly | Register Manufacturing</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="assets/styles.css">
+</head>
+
+<body class="entry-page">
+
+    <!-- Navigation -->
+    <nav class="entry-nav">
+        <div class="container d-flex justify-content-between align-items-center h-100">
+
+            <a href="index.html" class="brand">
+                <span class="brand-mark">P</span>
+                paperly<span class="brand-dot">.</span>
+            </a>
+
+            <span class="nav-note">
+                REGISTER MANUFACTURING SYSTEM
+            </span>
+
+        </div>
+    </nav>
+
+
+    <!-- Main Section -->
+    <main class="container entry-main">
+
+        <section class="entry-copy">
+
+            <span class="eyebrow">
+                MADE WITH PRECISION
+            </span>
+
+            <h1>
+                Good ideas<br>
+                <em>start on paper.</em>
+            </h1>
+
+            <p>
+                A modern workspace for the people who manufacture,
+                manage and use quality paper products.
+                Everything your factory needs, in one place.
+            </p>
+
+            <div class="entry-rule"></div>
+
+            <span class="small-muted">
+                SELECT YOUR WORKSPACE TO CONTINUE
+            </span>
+
+        </section>
+
+
+        <!-- Portal Cards -->
+        <section class="portal-grid">
+
+            <!-- Admin Portal -->
+            <a href="admin.html" class="portal-card">
+
+                <div class="portal-photo photo-admin"></div>
+
+                <div class="portal-content">
+
+                    <span class="portal-index">
+                        01 / MANAGEMENT
+                    </span>
+
+                    <h2>Admin Portal</h2>
+
+                    <p>
+                        Manage your entire manufacturing business.
+                        Monitor orders, employees, production,
+                        inventory and business performance.
+                    </p>
+
+                    <div class="portal-link">
+                        <span>Enter workspace</span>
+                        <b>↗</b>
+                    </div>
+
+                </div>
+            </a>
+
+
+            <!-- Employee Portal -->
+            <a href="employee.html" class="portal-card">
+
+                <div class="portal-photo photo-employee"></div>
+
+                <div class="portal-content">
+
+                    <span class="portal-index">
+                        02 / OPERATIONS
+                    </span>
+
+                    <h2>Employee Portal</h2>
+
+                    <p>
+                        Manage daily production activities,
+                        update inventory, complete assigned tasks
+                        and process customer orders.
+                    </p>
+
+                    <div class="portal-link">
+                        <span>Open operations</span>
+                        <b>↗</b>
+                    </div>
+
+                </div>
+            </a>
+
+
+            <!-- Customer Portal -->
+            <a href="customer.html" class="portal-card">
+
+                <div class="portal-photo photo-customer"></div>
+
+                <div class="portal-content">
+
+                    <span class="portal-index">
+                        03 / ONLINE STORE
+                    </span>
+
+                    <h2>Customer Store</h2>
+
+                    <p>
+                        Explore quality registers, notebooks
+                        and stationery products. Place orders
+                        and manage your purchases online.
+                    </p>
+
+                    <div class="portal-link">
+                        <span>Explore products</span>
+                        <b>↗</b>
+                    </div>
+
+                </div>
+            </a>
+
+        </section>
+
+        <section class="panel p-4 mt-4" id="account-access">
+            <div class="panel-head">
+                <div>
+                    <p class="eyebrow mb-2">SECURE ACCOUNT ACCESS</p>
+                    <h2>Sign in or create a customer account.</h2>
+                    <p class="text-muted mb-0">Admin and employee access is provisioned by Paperly administrators. Public registration creates customer accounts only.</p>
+                </div>
+            </div>
+            <p id="auth-status" class="small text-muted" role="status" aria-live="polite"></p>
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <form id="login-form" class="d-grid gap-3">
+                        <h3 class="h5">Sign in</h3>
+                        <label class="form-label mb-0" for="login-email">Email</label>
+                        <input class="form-control" id="login-email" type="email" autocomplete="email" required>
+                        <label class="form-label mb-0" for="login-password">Password</label>
+                        <input class="form-control" id="login-password" type="password" autocomplete="current-password" required>
+                        <div class="d-flex flex-wrap gap-3 align-items-center">
+                            <button class="btn-dark" type="submit">Sign in ↗</button>
+                            <button class="btn btn-link p-0" type="button" id="forgot-password">Forgot password?</button>
+                        </div>
+                    </form>
+                    <form id="recovery-form" class="d-grid gap-3 mt-4" hidden>
+                        <h3 class="h5">Choose a new password</h3>
+                        <label class="form-label mb-0" for="new-password">New password</label>
+                        <input class="form-control" id="new-password" type="password" autocomplete="new-password" minlength="8" required>
+                        <button class="btn-dark" type="submit">Update password</button>
+                    </form>
+                </div>
+                <div class="col-lg-6">
+                    <form id="signup-form" class="d-grid gap-3">
+                        <h3 class="h5">Create a customer account</h3>
+                        <label class="form-label mb-0" for="signup-name">Full name</label>
+                        <input class="form-control" id="signup-name" autocomplete="name" required>
+                        <label class="form-label mb-0" for="signup-email">Email</label>
+                        <input class="form-control" id="signup-email" type="email" autocomplete="email" required>
+                        <label class="form-label mb-0" for="signup-password">Password</label>
+                        <input class="form-control" id="signup-password" type="password" autocomplete="new-password" minlength="8" required>
+                        <button class="btn-dark" type="submit">Create account ↗</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+
+    <!-- Footer -->
+    <footer class="container entry-footer">
+
+        <span>
+            © 2026 PAPERLY REGISTER WORKS
+        </span>
+
+        <span>
+            CRAFTED FOR BETTER WORKFLOWS
+        </span>
+
+    </footer>
+
+
+    <!-- JavaScript -->
+    <script type="module" src="assets/app.js"></script>
+
+</body>
+</html>

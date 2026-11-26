@@ -1,0 +1,229 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | Paperly</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+
+<body class="app-body">
+
+  <aside class="sidebar">
+    <a href="index.html" class="brand text-decoration-none">
+      <span class="brand-mark">P.</span>
+      <span>paperly</span>
+    </a>
+
+    <p class="side-label">WORKSPACE</p>
+    <a href="#" class="side-link active"><span>▦</span> Overview</a>
+    <a href="#admin-data" class="side-link" data-admin-resource="orders"><span>▤</span> Orders</a>
+    <a href="#admin-data" class="side-link" data-admin-resource="products"><span>▧</span> Products</a>
+    <a href="#admin-data" class="side-link" data-admin-resource="categories"><span>▤</span> Categories</a>
+    <a href="#admin-data" class="side-link" data-admin-resource="inventory"><span>▥</span> Inventory</a>
+    <a href="#admin-data" class="side-link" data-admin-resource="customers"><span>♙</span> Customers</a>
+
+    <p class="side-label mt-4">MANAGEMENT</p>
+    <a href="#admin-data" class="side-link" data-admin-resource="employees"><span>♧</span> Employees</a>
+    <a href="#admin-data" class="side-link" data-admin-resource="raw-materials"><span>▥</span> Raw materials</a>
+    <a href="#admin-data" class="side-link" data-admin-resource="bom"><span>▧</span> Product recipes</a>
+    <a href="#admin-data" class="side-link" data-admin-resource="production-tasks"><span>▤</span> Production</a>
+    <a href="#admin-data" class="side-link" data-admin-resource="suppliers"><span>♧</span> Suppliers</a>
+    <a href="#admin-data" class="side-link" data-admin-resource="purchase-orders"><span>▤</span> Purchases</a>
+    <a href="#admin-data" class="side-link" data-admin-resource="goods-receipts"><span>▥</span> Goods receiving</a>
+    <a href="#admin-data" class="side-link" data-admin-resource="reports"><span>▨</span> Reports</a>
+    <a href="#" class="side-link"><span>⚙</span> Settings</a>
+
+    <div class="side-bottom">
+      <div class="avatar">A</div>
+      <div>
+        <strong id="admin-profile-name">Administrator</strong>
+        <small>System Admin</small>
+      </div>
+      <a href="#" id="logout-button" class="logout" title="Logout">↗</a>
+    </div>
+  </aside>
+
+  <main class="app-main">
+
+    <header class="topbar">
+      <div class="crumb">Workspace / <strong>Overview</strong></div>
+      <div class="top-actions">
+        <span class="date-label">Factory overview</span>
+        <button class="icon-btn" aria-label="Notifications">♧</button>
+        <div class="avatar-small" id="admin-avatar">A</div>
+      </div>
+    </header>
+
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">FACTORY OVERVIEW</p>
+        <h1 id="admin-welcome">Factory overview</h1>
+        <p class="text-muted">Here’s what’s happening across your factory today.</p>
+      </div>
+      <a class="btn-dark text-decoration-none" href="#admin-data" data-admin-resource="reports">Explore reports ↗</a>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat-card">
+        <div class="stat-top">
+          <span>Total revenue</span>
+          <span class="stat-icon">↗</span>
+        </div>
+        <h2 data-kpi="revenuePkr">—</h2>
+        <p class="text-muted">Delivered order revenue</p>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-top">
+          <span>Active orders</span>
+          <span class="stat-icon">▤</span>
+        </div>
+        <h2 data-kpi="orderCount">—</h2>
+        <p class="text-muted">Live orders</p>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-top">
+          <span>Active products</span>
+          <span class="stat-icon">▧</span>
+        </div>
+        <h2 data-kpi="activeProductCount">—</h2>
+        <p class="warning"><span data-kpi="lowStockMaterials">—</span> materials at or below reorder level</p>
+      </article>
+
+      <article class="stat-card">
+        <div class="stat-top">
+          <span>Total customers</span>
+          <span class="stat-icon">♙</span>
+        </div>
+        <h2 data-kpi="customerCount">—</h2>
+        <p class="text-muted">Registered customers</p>
+      </article>
+    </section>
+
+    <section class="content-grid mt-4">
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Revenue overview</h3>
+            <p>Monthly revenue performance</p>
+          </div>
+          <select class="select-clean" aria-label="Revenue period">
+            <option>Last 7 months</option>
+            <option>Last 30 days</option>
+            <option>This year</option>
+          </select>
+        </div>
+
+        <div class="chart-legend">
+          <span><i class="legend-dot"></i> Revenue</span>
+        </div>
+
+        <div class="chart-area" id="revenue-chart" aria-live="polite">
+          <p class="text-muted">Loading live report data…</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h3>Production status</h3>
+            <p>Current order workload</p>
+          </div>
+          <a href="#admin-data" class="text-link" data-admin-resource="orders">View all ↗</a>
+        </div>
+
+        <div class="production-item">
+          <div class="prod-icon">01</div>
+          <div class="prod-info">
+            <strong>Pending orders</strong>
+            <small>Awaiting processing</small>
+          </div>
+          <strong data-order-count="pending">—</strong>
+        </div>
+
+        <div class="production-item">
+          <div class="prod-icon">02</div>
+          <div class="prod-info">
+            <strong>In production</strong>
+            <small>Currently being prepared</small>
+          </div>
+          <strong data-order-count="processing">—</strong>
+        </div>
+
+        <div class="production-item">
+          <div class="prod-icon">03</div>
+          <div class="prod-info">
+            <strong>Ready to dispatch</strong>
+            <small>Production completed</small>
+          </div>
+          <strong data-order-count="ready">—</strong>
+        </div>
+
+        <div class="production-item">
+          <div class="prod-icon">04</div>
+          <div class="prod-info">
+            <strong>Delivered</strong>
+            <small>Successfully completed</small>
+          </div>
+          <strong data-order-count="delivered">—</strong>
+        </div>
+
+        <small class="text-muted">Counts reflect current database status.</small>
+      </div>
+    </section>
+
+    <section class="panel table-panel mt-4">
+      <div class="panel-head">
+        <div>
+          <h3>Recent orders</h3>
+          <p>Latest customer orders from your store</p>
+        </div>
+        <a href="#" class="text-link">All orders ↗</a>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead>
+            <tr>
+              <th>ORDER</th>
+              <th>CUSTOMER</th>
+              <th>PRODUCT</th>
+              <th>DATE</th>
+              <th>AMOUNT</th>
+              <th>STATUS</th>
+            </tr>
+          </thead>
+          <tbody id="admin-recent-orders">
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel table-panel mt-4" id="admin-data" hidden>
+      <div class="panel-head">
+        <div>
+          <h3 id="admin-data-title">Business records</h3>
+          <p id="admin-data-status" aria-live="polite">Select a workspace section.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn-dark" id="admin-add-button" hidden>Add record</button>
+          <a class="text-link" id="admin-export-button" href="#" hidden>Export CSV ↗</a>
+        </div>
+      </div>
+      <div id="admin-data-content" class="table-responsive"></div>
+    </section>
+
+    <footer class="app-foot">
+      Paperly Factory Management System <span>Admin workspace</span>
+    </footer>
+
+  </main>
+
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>
