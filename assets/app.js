@@ -413,6 +413,9 @@ function renderCatalog() {
       image.src = product.image_url;
       image.alt = product.name;
       image.loading = "lazy";
+      image.addEventListener("error", () => {
+        imageBlock.replaceChildren(element("div", "product-image-placeholder", product.category_name || "Paperly"));
+      }, { once: true });
       imageBlock.appendChild(image);
     } else {
       imageBlock.appendChild(element("div", "product-image-placeholder", product.category_name || "Paperly"));

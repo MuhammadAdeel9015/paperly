@@ -11,21 +11,21 @@
 
 <body class="store-body">
 
-  <nav class="store-nav">
+  <nav class="store-nav container" aria-label="Store navigation">
     <a href="index.html" class="brand text-decoration-none">
       <span class="brand-mark">P.</span>
       <span>paperly</span>
     </a>
 
-    <div class="d-none d-md-flex gap-4">
+    <div class="store-links" aria-label="Store sections">
       <a href="#shop" class="text-decoration-none text-dark">Shop</a>
       <a href="#collections" class="text-decoration-none text-dark">Collections</a>
       <a href="#about" class="text-decoration-none text-dark">Our story</a>
     </div>
 
-    <div class="d-flex align-items-center gap-3">
+    <div class="store-actions">
       <a href="#shop" class="text-decoration-none text-dark" id="customer-greeting">Shop</a>
-      <a href="#cart" class="text-decoration-none text-dark">
+      <a href="#cart" class="text-decoration-none text-dark" aria-label="Shopping bag">
         Bag <span id="cart-count">0</span>
       </a>
       <a href="#orders" class="text-decoration-none text-dark">My orders</a>
@@ -103,7 +103,7 @@
           <p class="eyebrow">CURATED FOR YOU</p>
           <h2>Popular essentials.</h2>
         </div>
-        <div class="d-flex flex-wrap gap-2">
+        <div class="d-flex flex-wrap gap-2 shop-controls" role="search">
           <input
             id="product-search"
             class="form-control"
