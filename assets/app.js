@@ -424,10 +424,9 @@ function renderCatalog() {
     const description = element("div");
     description.append(element("h3", "", product.name), element("p", "", product.description || product.sku));
     details.append(description, element("strong", "", money(product.unit_price)));
-    const availability = Number(product.available_quantity);
-    const unavailable = !Number.isFinite(availability) || availability < 1;
+    const unavailable = product.is_available !== true;
     const stockText = element("small", "text-muted d-block mt-2",
-      unavailable ? "Currently unavailable" : `${Math.floor(availability)} available`);
+      unavailable ? "Currently unavailable" : "In Stock");
     const add = element("button", "add-cart", unavailable ? "Unavailable" : "Add to bag +");
     add.type = "button";
     add.disabled = unavailable;
