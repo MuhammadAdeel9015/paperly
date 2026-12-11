@@ -1,9 +1,10 @@
 # Supabase setup and initial administrator
 
 The SQL files in `migrations/` define the first-release schema, RLS policies,
-workflow RPCs, and inventory adjustment operation. They have not been applied
-to a Supabase project. Review every migration and test it against a disposable
-PostgreSQL database before applying it to the intended project.
+workflow RPCs, and inventory adjustment operation. Check the target project's
+migration history and apply only pending migrations. Review each new migration
+and test it against a disposable PostgreSQL database before applying it to the
+intended project.
 
 The `20261119123500_wastage_integrity_followup.sql` migration checks existing
 wastage/ledger pairs before adding protection against transaction reassignment.
@@ -17,6 +18,32 @@ the public catalog RPC. `20261119125000_inventory_adjustments.sql` provides an
 admin-only, idempotent, audited adjustment RPC with weighted-average valuation.
 Business writes for these workflows should use the RPCs rather than direct
 table writes.
+
+`20261201165327_customer_delivery_fee_pkr_150.sql` adds the confirmed PKR 150
+delivery fee to server-side order pricing and records it separately from the
+subtotal. Existing orders retain a zero delivery fee.
+
+`20261202125905_customer_delivery_fee_rpc.sql` exposes the same PKR 150 through
+the `customer_delivery_fee()` RPC for the customer storefront. Apply these
+migrations in order before deploying the matching customer-store API and UI
+changes. If the pricing migration is already recorded as applied, apply only
+the new RPC migration.
+
+`20261202181300_customer_order_stock_reservation.sql` extends the inventory
+ledger for finished-goods reservations and makes customer order placement lock,
+validate, and reserve available stock atomically. It keeps server-side product
+pricing and the PKR 150 fee; successfully reserved orders become ready for the
+existing dispatch workflow. Check the target project's migration history and
+apply this migration only if it is pending.
+
+`20261202182600_stock_order_cancellation_notifications.sql` allows
+`cancel_order()` to cancel a ready order only when each item has an outstanding
+customer stock reservation and no dispatch or production history. It releases
+reserved quantities without changing on-hand stock, records
+`finished_goods_release` ledger entries, and sends the existing `order_ready`
+notification during stock-backed checkout. Cancellation and notification
+writes are part of their respective RPC transactions. Apply only if this
+migration is pending in the target project's migration history.
 
 ## Initial administrator provisioning
 

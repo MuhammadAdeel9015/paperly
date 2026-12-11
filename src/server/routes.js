@@ -155,7 +155,24 @@ router.get("/api/v1/catalog", async (request, response) => {
     products = products.filter(product => product.category_id === categoryId);
   }
 
-  response.json(products);
+  response.json(products.map(product => {
+    const { available_quantity: availableQuantity, ...catalogProduct } = product;
+    return {
+      ...catalogProduct,
+      is_available: typeof product.is_available === "boolean"
+        ? product.is_available
+        : Number(availableQuantity) > 0
+    };
+  }));
+});
+
+router.get("/api/v1/delivery-fee", async (_request, response) => {
+  const result = await createAnonClient().rpc("customer_delivery_fee");
+  const deliveryFeePkr = dataOrThrow(result);
+  if (typeof deliveryFeePkr !== "number" || deliveryFeePkr !== 150) {
+    throw new HttpError(503, "Delivery pricing is unavailable.");
+  }
+  response.json({ deliveryFeePkr });
 });
 
 router.get("/api/v1/auth/me", requireAuth, (request, response) => {
@@ -194,7 +211,7 @@ router.patch("/api/v1/customer/profile", requireAuth, requireRole("customer"), a
 router.get("/api/v1/customer/orders", requireAuth, requireRole("customer"), async (request, response) => {
   const result = await request.auth.supabase
     .from("orders")
-    .select("id,order_number,status,subtotal,total,currency,shipping_address,created_at,order_items(id,product_id,product_name_snapshot,quantity,unit_price),order_history(old_status,new_status,note,created_at)")
+    .select("id,order_number,status,subtotal,delivery_fee,total,currency,shipping_address,created_at,order_items(id,product_id,product_name_snapshot,quantity,unit_price),order_history(old_status,new_status,note,created_at)")
     .order("created_at", { ascending: false });
   response.json(dataOrThrow(result));
 });
@@ -204,6 +221,29 @@ router.post("/api/v1/customer/orders", requireAuth, requireRole("customer"), asy
   if (!Array.isArray(body.items) || !isUuid(body.requestKey)) {
     throw new HttpError(400, "Order items and a UUID request key are required.");
   }
+  if (!body.shippingAddress || typeof body.shippingAddress !== "object" || Array.isArray(body.shippingAddress)) {
+    throw new HttpError(400, "A valid shipping address is required.");
+  }
+
+  const addressLine = typeof body.shippingAddress.address_line1 === "string"
+    ? body.shippingAddress.address_line1.trim()
+    : "";
+  const city = typeof body.shippingAddress.city === "string"
+    ? body.shippingAddress.city.trim()
+    : "";
+  const suppliedPostalCode = body.shippingAddress.postal_code;
+  if (suppliedPostalCode != null && typeof suppliedPostalCode !== "string") {
+    throw new HttpError(400, "Postal code must be a string.");
+  }
+  const postalCode = typeof suppliedPostalCode === "string"
+    ? suppliedPostalCode.trim()
+    : null;
+
+  if (!addressLine) throw new HttpError(400, "Delivery address is required.");
+  if (!city) throw new HttpError(400, "City is required.");
+  if (postalCode !== null && !/^[0-9]{5}$/.test(postalCode)) {
+    throw new HttpError(400, "Postal code must be exactly 5 digits.");
+  }
 
   const items = body.items.map(item => ({
     product_id: item?.productId,
@@ -212,7 +252,11 @@ router.post("/api/v1/customer/orders", requireAuth, requireRole("customer"), asy
   const result = await request.auth.supabase.rpc("place_customer_order", {
     p_items: items,
     p_request_key: body.requestKey,
-    p_shipping_address: body.shippingAddress
+    p_shipping_address: {
+      address_line1: addressLine,
+      city,
+      postal_code: postalCode || null
+    }
   });
   const orderId = dataOrThrow(result);
   response.status(201).json({ id: orderId });

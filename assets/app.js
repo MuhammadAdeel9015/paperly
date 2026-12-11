@@ -2,14 +2,27 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.1";
 
 const API = "/api/v1";
 const CART_KEY = "paperly-cart-v1";
+const EXPECTED_DELIVERY_FEE_PKR = 150;
 let clientPromise;
 let currentUser;
 let currentProfile;
 let catalog = [];
 let cart = readCart();
+let deliveryFeePkr = null;
 let activeAdminResource = "orders";
 let pendingCheckoutRequestKey = null;
 let pendingCheckoutSignature = null;
+let orderTrackingChannel = null;
+let orderTrackingTimer = null;
+let orderTrackingUserId = null;
+let orderTrackingSession = 0;
+let orderTrackingActive = false;
+let customerAuthUserId = null;
+let customerAuthGeneration = 0;
+let customerProfileSyncGeneration = -1;
+let customerAuthStateSubscriptionPromise = null;
+let customerOrdersRequestSequence = 0;
+let customerOrderRefreshErrorReported = false;
 
 class ApiError extends Error {
   constructor(status, message) {
@@ -117,7 +130,13 @@ async function getSignedInProfile() {
   const { data, error } = await supabase.auth.getSession();
   if (error) throw error;
   if (!data.session) return null;
+  const sessionUserId = data.session.user?.id;
+  const authGeneration = customerAuthGeneration;
   const result = await api("/auth/me");
+  if (customerAuthStateSubscriptionPromise
+    && (authGeneration !== customerAuthGeneration
+      || customerAuthUserId !== sessionUserId
+      || result.user?.id !== sessionUserId)) return null;
   currentUser = result.user;
   currentProfile = result.profile;
   return result;
@@ -255,6 +274,7 @@ function initLogout() {
       const supabase = await getClient();
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
+      stopCustomerOrderTracking();
       location.replace("index.html");
     } catch (error) {
       showMessage(friendlyAuthError(error), true);
@@ -353,9 +373,17 @@ function saveCart() {
 
 function initCustomerStore() {
   if (!byId("product-grid")) return;
+  initCustomerOrderAuthTracking();
   byId("product-search")?.addEventListener("input", renderCatalog);
   byId("category-filter")?.addEventListener("change", renderCatalog);
   byId("checkout-button")?.addEventListener("click", checkout);
+  window.addEventListener("pagehide", stopCustomerOrderTracking);
+  window.addEventListener("pageshow", handleCustomerPageShow);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && currentUser?.id) {
+      loadCustomerOrders(false).catch(() => reportCustomerOrderRefreshError());
+    }
+  });
   renderCart();
   loadCustomerPage().catch(error => {
     const grid = byId("product-grid");
@@ -365,11 +393,23 @@ function initCustomerStore() {
 }
 
 async function loadCustomerPage() {
-  const [products, auth] = await Promise.all([
+  const [products, auth, pricingResult] = await Promise.all([
     api("/catalog"),
-    getSignedInProfile().catch(() => null)
+    getSignedInProfile().catch(() => null),
+    api("/delivery-fee")
+      .then(data => ({ data }))
+      .catch(error => ({ error }))
   ]);
   catalog = products.filter(product => product && product.id);
+  const fee = pricingResult.data?.deliveryFeePkr;
+  if (pricingResult.error
+    || typeof fee !== "number"
+    || fee !== EXPECTED_DELIVERY_FEE_PKR) {
+    deliveryFeePkr = null;
+    setStatus("checkout-status", "Delivery pricing is unavailable. Checkout is disabled until the current charge can be confirmed.", true);
+  } else {
+    deliveryFeePkr = fee;
+  }
   const categorySelect = byId("category-filter");
   if (categorySelect) {
     const categories = [...new Map(catalog.map(product => [
@@ -387,7 +427,7 @@ async function loadCustomerPage() {
   if (auth?.profile.role === "customer") {
     setText("customer-greeting", `Hello, ${auth.profile.full_name || "Customer"}`);
     await loadCustomerOrders();
-  } else {
+  } else if (deliveryFeePkr !== null) {
     setStatus("checkout-status", "Sign in with a customer account to place an order.");
     const orderList = byId("customer-orders");
     if (orderList) orderList.replaceChildren(element("p", "text-muted", "Sign in to view your orders."));
@@ -439,6 +479,12 @@ function renderCatalog() {
   if (noProducts) noProducts.hidden = products.length > 0;
 }
 
+function addProductSpecification(list, label, value) {
+  if (value === undefined || value === null || String(value).trim() === "") return;
+  const row = element("div", "product-spec-row");
+  row.append(element("dt", "", label), element("dd", "", value));
+  list.appendChild(row);
+}
 function addToCart(product) {
   const item = cart.find(entry => entry.productId === product.id);
   if (item) item.quantity += 1;
@@ -453,11 +499,18 @@ function renderCart() {
   if (!target) return;
   const count = cart.reduce((sum, item) => sum + item.quantity, 0);
   setText("cart-count", count);
-  const total = cart.reduce((sum, item) => {
+  const subtotal = cart.reduce((sum, item) => {
     const product = catalog.find(entry => entry.id === item.productId);
     return sum + (Number(product?.unit_price) || 0) * item.quantity;
   }, 0);
-  setText("cart-total", money(total));
+  const deliveryCharge = cart.length ? deliveryFeePkr : 0;
+  const estimatedTotal = deliveryCharge === null ? null : subtotal + deliveryCharge;
+  setText("cart-subtotal", money(subtotal));
+  setText("delivery-charge", deliveryCharge === null ? "Unavailable" : money(deliveryCharge));
+  setText("cart-total", estimatedTotal === null ? "Unavailable" : money(estimatedTotal));
+  const checkoutButton = byId("checkout-button");
+  if (checkoutButton) checkoutButton.disabled = deliveryFeePkr === null;
+
   if (!cart.length) {
     target.replaceChildren(element("p", "text-muted mb-0", "Your bag is currently empty."));
     return;
@@ -501,10 +554,23 @@ async function checkout() {
     showMessage("Your shopping bag is empty.", true);
     return;
   }
+  if (deliveryFeePkr === null) {
+    setStatus("checkout-status", "Delivery pricing is unavailable. Checkout cannot continue until the server confirms the delivery charge.", true);
+    return;
+  }
   const addressLine = byId("shipping-line1")?.value.trim();
   const city = byId("shipping-city")?.value.trim();
-  if (!addressLine || !city) {
-    setStatus("checkout-status", "Enter a delivery address and city to continue.", true);
+  const postalCode = byId("shipping-postal")?.value.trim() || "";
+  if (!addressLine) {
+    setStatus("checkout-status", "Enter a delivery address to continue.", true);
+    return;
+  }
+  if (!city) {
+    setStatus("checkout-status", "Enter a city to continue.", true);
+    return;
+  }
+  if (postalCode && !/^[0-9]{5}$/.test(postalCode)) {
+    setStatus("checkout-status", "Postal code must be exactly 5 digits.", true);
     return;
   }
   try {
@@ -519,7 +585,7 @@ async function checkout() {
       shippingAddress: {
         address_line1: addressLine,
         city,
-        postal_code: byId("shipping-postal")?.value.trim() || null
+        postal_code: postalCode || null
       }
     };
     const signature = JSON.stringify(requestPayload);
@@ -547,10 +613,194 @@ async function checkout() {
   }
 }
 
-async function loadCustomerOrders() {
+function isCustomerOrderTrackingActive(userId, session) {
+  return orderTrackingActive
+    && orderTrackingUserId === userId
+    && orderTrackingSession === session
+    && customerAuthUserId === userId
+    && currentUser?.id === userId;
+}
+
+function initCustomerOrderAuthTracking() {
+  if (customerAuthStateSubscriptionPromise) return customerAuthStateSubscriptionPromise;
+  customerAuthStateSubscriptionPromise = getClient()
+    .then(supabase => {
+      const { data } = supabase.auth.onAuthStateChange(handleCustomerAuthStateChange);
+      return data.subscription;
+    })
+    .catch(error => {
+      customerAuthStateSubscriptionPromise = null;
+      console.error("Could not monitor the customer authentication session.", error);
+    });
+  return customerAuthStateSubscriptionPromise;
+}
+
+function invalidateCustomerOrderRequests() {
+  customerOrdersRequestSequence += 1;
+}
+
+function handleCustomerAuthStateChange(_event, session) {
+  const userId = session?.user?.id;
+  if (!userId) {
+    customerAuthGeneration += 1;
+    invalidateCustomerOrderRequests();
+    customerAuthUserId = null;
+    customerProfileSyncGeneration = customerAuthGeneration;
+    currentUser = null;
+    currentProfile = null;
+    stopCustomerOrderTracking();
+    byId("customer-orders")?.replaceChildren();
+    return;
+  }
+
+  if (customerAuthUserId !== userId) {
+    customerAuthGeneration += 1;
+    invalidateCustomerOrderRequests();
+    customerAuthUserId = userId;
+    customerProfileSyncGeneration = -1;
+    currentUser = null;
+    currentProfile = null;
+    stopCustomerOrderTracking();
+    byId("customer-orders")?.replaceChildren();
+  }
+
+  if (currentUser?.id === userId && currentProfile) {
+    if (currentProfile.role === "customer" && !orderTrackingActive) {
+      loadCustomerOrders().catch(error => {
+        console.error("Could not restart customer order tracking.", error);
+      });
+    }
+    return;
+  }
+
+  if (customerProfileSyncGeneration === customerAuthGeneration) return;
+  const generation = customerAuthGeneration;
+  customerProfileSyncGeneration = generation;
+  Promise.resolve().then(async () => {
+    const result = await api("/auth/me");
+    if (generation !== customerAuthGeneration
+      || customerAuthUserId !== userId
+      || result.user?.id !== userId) return;
+    currentUser = result.user;
+    currentProfile = result.profile;
+    if (currentProfile?.role === "customer") {
+      setText("customer-greeting", `Hello, ${currentProfile.full_name || "Customer"}`);
+      await loadCustomerOrders();
+    }
+  }).catch(error => {
+    if (generation === customerAuthGeneration) {
+      customerProfileSyncGeneration = -1;
+    }
+    console.error("Could not sync customer order tracking with the current session.", error);
+  });
+}
+
+function ensureCustomerOrderPolling(userId, session) {
+  if (orderTrackingTimer || !isCustomerOrderTrackingActive(userId, session)) return;
+  orderTrackingTimer = window.setInterval(() => {
+    if (isCustomerOrderTrackingActive(userId, session)
+      && document.visibilityState === "visible") {
+      loadCustomerOrders(false).catch(() => reportCustomerOrderRefreshError());
+    }
+  }, 30000);
+}
+
+function reportCustomerOrderRefreshError() {
+  if (customerOrderRefreshErrorReported) return;
+  customerOrderRefreshErrorReported = true;
+  console.error("Could not refresh customer orders; automatic retries remain active.");
+}
+
+function stopCustomerOrderTracking() {
+  orderTrackingActive = false;
+  orderTrackingSession += 1;
+  orderTrackingUserId = null;
+
+  if (orderTrackingChannel) {
+    const channel = orderTrackingChannel;
+    orderTrackingChannel = null;
+    getClient()
+      .then(supabase => supabase.removeChannel(channel))
+      .then(status => {
+        if (status !== "ok") {
+          console.warn("Customer order tracking channel cleanup was incomplete.", status);
+        }
+      })
+      .catch(error => console.error("Customer order tracking channel cleanup failed.", error));
+  }
+  if (orderTrackingTimer) {
+    window.clearInterval(orderTrackingTimer);
+    orderTrackingTimer = null;
+  }
+}
+
+async function startCustomerOrderTracking() {
+  if (!currentUser?.id
+    || currentUser.id !== customerAuthUserId
+    || currentProfile?.role !== "customer") return;
+  if (orderTrackingActive && orderTrackingUserId === currentUser.id) return;
+  stopCustomerOrderTracking();
+  const userId = currentUser.id;
+  const session = orderTrackingSession;
+  orderTrackingUserId = userId;
+  orderTrackingActive = true;
+  ensureCustomerOrderPolling(userId, session);
+
+  try {
+    const supabase = await getClient();
+    if (!isCustomerOrderTrackingActive(userId, session)) return;
+    if (typeof supabase.channel !== "function") return;
+    const channel = supabase
+      .channel(`customer-orders-${userId}`)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "orders",
+        filter: `customer_id=eq.${userId}`
+      }, () => {
+        if (isCustomerOrderTrackingActive(userId, session)) {
+          loadCustomerOrders(false).catch(() => reportCustomerOrderRefreshError());
+        }
+      })
+      .subscribe(status => {
+        if (!isCustomerOrderTrackingActive(userId, session)) return;
+        if (status === "SUBSCRIBED") {
+          if (orderTrackingTimer) {
+            window.clearInterval(orderTrackingTimer);
+            orderTrackingTimer = null;
+          }
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          ensureCustomerOrderPolling(userId, session);
+        }
+      });
+    if (!isCustomerOrderTrackingActive(userId, session)) {
+      await supabase.removeChannel(channel);
+      return;
+    }
+    orderTrackingChannel = channel;
+  } catch {
+    ensureCustomerOrderPolling(userId, session);
+  }
+}
+
+function handleCustomerPageShow(event) {
+  if (!event.persisted || !currentUser?.id) return;
+  return loadCustomerOrders().catch(error => {
+    console.error("Could not restart customer order tracking after page restore.", error);
+  });
+}
+
+async function loadCustomerOrders(startTracking = true) {
   const target = byId("customer-orders");
   if (!target) return;
+  const requestSequence = ++customerOrdersRequestSequence;
+  const authGeneration = customerAuthGeneration;
+  const authUserId = customerAuthUserId;
   const orders = await api("/customer/orders");
+  if (requestSequence !== customerOrdersRequestSequence
+    || authGeneration !== customerAuthGeneration
+    || authUserId !== customerAuthUserId) return;
+  customerOrderRefreshErrorReported = false;
   const list = element("div", "d-grid gap-3");
   orders.forEach(order => {
     const card = element("article", "panel p-4");
@@ -562,13 +812,20 @@ async function loadCustomerOrders() {
     (order.order_items || []).forEach(item => {
       lines.appendChild(element("li", "", `${item.product_name_snapshot} × ${item.quantity} — ${money(item.unit_price * item.quantity)}`));
     });
-    card.append(heading, lines, element("strong", "", `Total ${money(order.total)}`));
+    const totals = element("dl", "order-total-breakdown");
+    addProductSpecification(totals, "Subtotal", money(order.subtotal));
+    addProductSpecification(totals, "Delivery", money(order.delivery_fee));
+    addProductSpecification(totals, "Order total", money(order.total));
+    card.append(heading, lines, totals);
     const history = element("p", "small text-muted mb-0 mt-2",
       (order.order_history || []).map(event => `${event.new_status}: ${new Date(event.created_at).toLocaleDateString()}`).join(" · "));
     if (history.textContent) card.appendChild(history);
     list.appendChild(card);
   });
   target.replaceChildren(...(orders.length ? [list] : [element("p", "text-muted", "No orders yet.")]));
+  if (startTracking) {
+    await startCustomerOrderTracking();
+  }
 }
 
 async function initEmployee() {
@@ -1145,7 +1402,7 @@ function renderAdminOrders(orders, employees) {
     } else if (order.status === "pending") {
       actions.appendChild(element("small", "text-muted", "No active employees"));
     }
-    if (["pending", "processing"].includes(order.status)) actions.appendChild(actionButton("Cancel", () => transitionOrder(order, "cancel")));
+    if (["pending", "processing", "ready"].includes(order.status)) actions.appendChild(actionButton("Cancel", () => transitionOrder(order, "cancel")));
     if (order.status === "ready") actions.appendChild(actionButton("Dispatch", () => transitionOrder(order, "dispatch")));
     if (order.status === "dispatched") actions.appendChild(actionButton("Mark delivered", () => transitionOrder(order, "deliver")));
     tr.appendChild(actions);
