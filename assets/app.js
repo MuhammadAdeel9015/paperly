@@ -158,11 +158,20 @@ function loginPageForRole(role) {
   return role === "customer" ? "customer-login.html" : "admin-login.html";
 }
 
-async function navigateForSignedInUser() {
+async function navigateForAdminUser() {
   const result = await getSignedInProfile();
-  const destination = destinationForRole(result?.profile?.role);
-  if (!destination) throw new Error("Your account does not have an active Paperly role.");
-  location.replace(destination);
+  if (result?.profile?.role !== "admin") {
+    throw new Error("This account is not an administrator account. Please use the correct portal.");
+  }
+  location.replace("admin.html");
+}
+
+async function navigateForCustomerUser() {
+  const result = await getSignedInProfile();
+  if (result?.profile?.role !== "customer") {
+    throw new Error("This account is not a customer account. Please use a customer account to access the store.");
+  }
+  location.replace("customer.html");
 }
 
 function friendlyAuthError(error) {
@@ -203,7 +212,7 @@ function initAuthentication() {
         password: byId("login-password").value
       });
       if (error) throw error;
-      await navigateForSignedInUser();
+      await navigateForAdminUser();
     } catch (error) {
       setStatus(status, friendlyAuthError(error), true);
     }
@@ -219,7 +228,7 @@ function initAuthentication() {
         password: byId("customer-login-password").value
       });
       if (error) throw error;
-      await navigateForSignedInUser();
+      await navigateForCustomerUser();
     } catch (error) {
       setStatus(status, friendlyAuthError(error), true);
     }
@@ -241,7 +250,7 @@ function initAuthentication() {
       if (!data.session) {
         throw new Error("Automatic sign-in did not complete. Try signing in, or use Forgot password if you already have an account.");
       }
-      await navigateForSignedInUser();
+      await navigateForCustomerUser();
     } catch (error) {
       setStatus(status, friendlyAuthError(error), true);
     }
@@ -305,11 +314,20 @@ function initAuthentication() {
 
   getSignedInProfile()
     .then(result => {
-      if (result
-        && ["admin-login.html", "customer-login.html"].includes(pageName())
-        && !(recovery && location.hash.includes("type=recovery"))) {
-        const destination = destinationForRole(result.profile.role);
-        if (destination) location.replace(destination);
+      if (!result
+        || !["admin-login.html", "customer-login.html"].includes(pageName())
+        || (recovery && location.hash.includes("type=recovery"))) return;
+
+      const page = pageName();
+      const role = result.profile?.role;
+      if (page === "admin-login.html" && role === "admin") {
+        location.replace("admin.html");
+      } else if (page === "customer-login.html" && role === "customer") {
+        location.replace("customer.html");
+      } else if (page === "customer-login.html") {
+        setStatus(status, "This account is not a customer account. Please use a customer account to access the store.", true);
+      } else if (page === "admin-login.html") {
+        setStatus(status, "This account is not an administrator account. Please use the correct portal.", true);
       }
     })
     .catch(() => {});
