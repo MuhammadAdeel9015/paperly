@@ -166,17 +166,25 @@
             </div>
             <p id="auth-status" class="small text-muted" role="status" aria-live="polite"></p>
             <div class="row g-4">
-                <div class="col-lg-6">
+                <div class="col-lg-4">
                     <form id="login-form" class="d-grid gap-3">
-                        <h3 class="h5">Sign in</h3>
+                        <h3 class="h5">Admin Sign in</h3>
                         <label class="form-label mb-0" for="login-email">Email</label>
                         <input class="form-control" id="login-email" type="email" autocomplete="email" required>
                         <label class="form-label mb-0" for="login-password">Password</label>
                         <input class="form-control" id="login-password" type="password" autocomplete="current-password" required>
-                        <div class="d-flex flex-wrap gap-3 align-items-center">
-                            <button class="btn-dark" type="submit">Sign in ↗</button>
-                            <button class="btn btn-link p-0" type="button" id="forgot-password">Forgot password?</button>
-                        </div>
+                        <button class="btn-dark" type="submit">Sign in ↗</button>
+                    </form>
+                </div>
+                <div class="col-lg-4">
+                    <form id="customer-login-form" class="d-grid gap-3">
+                        <h3 class="h5">Customer Sign in</h3>
+                        <label class="form-label mb-0" for="customer-login-email">Email</label>
+                        <input class="form-control" id="customer-login-email" type="email" autocomplete="email" required>
+                        <label class="form-label mb-0" for="customer-login-password">Password</label>
+                        <input class="form-control" id="customer-login-password" type="password" autocomplete="current-password" required>
+                        <button class="btn-dark" type="submit">Sign in ↗</button>
+                        <button class="btn btn-link p-0 text-start" type="button" id="forgot-password">Forgot password?</button>
                         <button class="btn btn-outline-dark" type="button" id="google-sign-in">Continue with Google</button>
                     </form>
                     <form id="recovery-form" class="d-grid gap-3 mt-4" hidden>
@@ -186,7 +194,7 @@
                         <button class="btn-dark" type="submit">Update password</button>
                     </form>
                 </div>
-                <div class="col-lg-6">
+                <div class="col-lg-4">
                     <form id="signup-form" class="d-grid gap-3">
                         <h3 class="h5">Create a customer account</h3>
                         <label class="form-label mb-0" for="signup-name">Full name</label>

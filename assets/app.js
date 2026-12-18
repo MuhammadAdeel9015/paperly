@@ -173,6 +173,7 @@ function friendlyAuthError(error) {
 }
 
 function initAuthentication() {
+  const customerLogin = byId("customer-login-form");
   const login = byId("login-form");
   const signup = byId("signup-form");
   const recovery = byId("recovery-form");
@@ -193,6 +194,22 @@ function initAuthentication() {
       setStatus(status, friendlyAuthError(error), true);
     }
   });
+  customerLogin?.addEventListener("submit", async event => {
+    event.preventDefault();
+    setStatus(status, "Signing in…");
+    try {
+      const supabase = await getClient();
+      const { error } = await supabase.auth.signInWithPassword({
+        email: byId("customer-login-email").value.trim(),
+        password: byId("customer-login-password").value
+      });
+      if (error) throw error;
+      await navigateForSignedInUser();
+    } catch (error) {
+      setStatus(status, friendlyAuthError(error), true);
+    }
+  });
+
 
   signup?.addEventListener("submit", async event => {
     event.preventDefault();
@@ -231,7 +248,7 @@ function initAuthentication() {
   });
 
   byId("forgot-password")?.addEventListener("click", async () => {
-    const email = byId("login-email")?.value.trim();
+    const email = byId("customer-login-email")?.value.trim();
     if (!email) {
       setStatus(status, "Enter your email address first.", true);
       return;
@@ -248,7 +265,6 @@ function initAuthentication() {
       setStatus(status, friendlyAuthError(error), true);
     }
   });
-
   recovery?.addEventListener("submit", async event => {
     event.preventDefault();
     setStatus(status, "Updating your password…");
