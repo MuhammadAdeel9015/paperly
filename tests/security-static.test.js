@@ -61,12 +61,14 @@ test("inventory adjustments are admin-only, idempotent, and preserve reserved st
   assert.match(migration, /REVOKE ALL ON FUNCTION public\.adjust_inventory_balance/);
 });
 
-test("customer auth exposes resend verification and Google OAuth without changing signup role boundaries", async () => {
+test("customer auth signs in immediately after signup without email verification and preserves Google OAuth", async () => {
   const frontend = await read("assets/app.js");
   const index = await read("index.html");
-  assert.match(index, /id="resend-verification"/);
+  assert.doesNotMatch(index, /resend-verification|Resend verification email/i);
   assert.match(index, /id="google-sign-in"/);
-  assert.match(frontend, /auth\.resend\(\{[\s\S]*?type:\s*"signup"/);
+  assert.doesNotMatch(frontend, /auth\.resend|verification email|email not confirmed/i);
+  assert.match(frontend, /if \(data\.session\) \{[\s\S]*?await navigateForSignedInUser\(\)/);
+  assert.match(frontend, /Account created\. You can now sign in\./);
   assert.match(frontend, /auth\.signInWithOAuth\(\{[\s\S]*?provider:\s*"google"/);
   assert.match(frontend, /This email may already have an account/);
 });
