@@ -203,16 +203,14 @@ function initAuthentication() {
         email: byId("signup-email").value.trim(),
         password: byId("signup-password").value,
         options: {
-          data: { full_name: byId("signup-name").value.trim() },
+          data: { full_name: byId("signup-name").value.trim() }
         }
       });
       if (error) throw error;
-      if (data.session) {
-        await navigateForSignedInUser();
-        return;
+      if (!data.session) {
+        throw new Error("Automatic sign-in did not complete. Try signing in, or use Forgot password if you already have an account.");
       }
-      setStatus(status, "Account created. You can now sign in.");
-      signup.reset();
+      await navigateForSignedInUser();
     } catch (error) {
       setStatus(status, friendlyAuthError(error), true);
     }
