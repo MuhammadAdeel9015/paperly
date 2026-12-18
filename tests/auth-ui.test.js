@@ -81,9 +81,13 @@ test("auth handlers keep redirects, customer-only controls, and secure role prov
   assert.match(signupHandler, /if \(!data\.session\)/);
   assert.ok(googleHandler, "Google OAuth should have a dedicated customer handler");
   assert.doesNotMatch(googleHandler, /\brole\s*:/);
-  assert.match(frontend, /function destinationForRole\(role\)[\s\S]*?role === "admin"[\s\S]*?role === "customer"/);
-  assert.match(frontend, /location\.replace\("index\.html"\)/);
-  assert.match(frontend, /location\.replace\(loginPageForRole\(role\)\)/);
+  assert.match(frontend, /async function navigateForAdminUser\(\)[\s\S]*?profile\?\.role !== "admin"[\s\S]*?location\.replace\("admin\.html"\)/);
+  assert.match(frontend, /async function navigateForCustomerUser\(\)[\s\S]*?profile\?\.role !== "customer"[\s\S]*?location\.replace\("customer\.html"\)/);
+  assert.match(initialization, /customerLogin\?\.addEventListener\("submit"[\s\S]*?await navigateForCustomerUser\(\)/);
+  assert.match(signupHandler, /await navigateForCustomerUser\(\)/);
+  assert.match(initialization, /login\?\.addEventListener\("submit"[\s\S]*?await navigateForAdminUser\(\)/);
+  assert.match(initialization, /page === "customer-login\.html" && role === "customer"[\s\S]*?location\.replace\("customer\.html"\)/);
+  assert.doesNotMatch(initialization, /destinationForRole\(result\.profile\.role\)/);
   assert.ok(profileTrigger, "new auth users should use the existing customer profile trigger");
   assert.match(profileTrigger, /INSERT INTO public\.profiles \(id, full_name, role\)[\s\S]*?'customer'/);
   assert.doesNotMatch(profileTrigger, /raw_user_meta_data\s*->>\s*'role'/);
