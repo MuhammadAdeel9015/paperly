@@ -67,8 +67,8 @@ test("customer auth signs in immediately after signup without email verification
   assert.doesNotMatch(index, /resend-verification|Resend verification email/i);
   assert.match(index, /id="google-sign-in"/);
   assert.doesNotMatch(frontend, /auth\.resend|verification email|email not confirmed/i);
-  assert.match(frontend, /if \(data\.session\) \{[\s\S]*?await navigateForSignedInUser\(\)/);
-  assert.match(frontend, /Account created\. You can now sign in\./);
+  assert.match(frontend, /if \(!data\.session\) \{[\s\S]*?Automatic sign-in did not complete/);
+  assert.match(frontend, /await navigateForSignedInUser\(\)/);
   assert.match(frontend, /auth\.signInWithOAuth\(\{[\s\S]*?provider:\s*"google"/);
   assert.match(frontend, /This email may already have an account/);
 });
