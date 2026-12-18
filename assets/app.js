@@ -9,6 +9,7 @@ let currentProfile;
 let catalog = [];
 let cart = readCart();
 let deliveryFeePkr = null;
+let selectedDetailProduct = null;
 let activeAdminResource = "orders";
 let pendingCheckoutRequestKey = null;
 let pendingCheckoutSignature = null;
@@ -173,8 +174,8 @@ function friendlyAuthError(error) {
 }
 
 function initAuthentication() {
-  const customerLogin = byId("customer-login-form");
   const login = byId("login-form");
+  const customerLogin = byId("customer-login-form");
   const signup = byId("signup-form");
   const recovery = byId("recovery-form");
   const status = "auth-status";
@@ -194,6 +195,7 @@ function initAuthentication() {
       setStatus(status, friendlyAuthError(error), true);
     }
   });
+
   customerLogin?.addEventListener("submit", async event => {
     event.preventDefault();
     setStatus(status, "Signing in…");
@@ -209,7 +211,6 @@ function initAuthentication() {
       setStatus(status, friendlyAuthError(error), true);
     }
   });
-
 
   signup?.addEventListener("submit", async event => {
     event.preventDefault();
@@ -409,6 +410,24 @@ function initCustomerStore() {
   byId("product-search")?.addEventListener("input", renderCatalog);
   byId("category-filter")?.addEventListener("change", renderCatalog);
   byId("checkout-button")?.addEventListener("click", checkout);
+  byId("product-detail-close")?.addEventListener("click", closeProductDetails);
+  const productDetailDialog = byId("product-detail-dialog");
+  productDetailDialog?.addEventListener("click", event => {
+    if (event.target === event.currentTarget) closeProductDetails();
+  });
+  productDetailDialog?.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeProductDetails();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && productDetailDialog?.open) {
+      event.preventDefault();
+      closeProductDetails();
+    }
+  });
+  byId("product-detail-decrease")?.addEventListener("click", () => updateDetailQuantity(-1));
+  byId("product-detail-increase")?.addEventListener("click", () => updateDetailQuantity(1));
+  byId("product-detail-add")?.addEventListener("click", addDetailProductToCart);
   window.addEventListener("pagehide", stopCustomerOrderTracking);
   window.addEventListener("pageshow", handleCustomerPageShow);
   document.addEventListener("visibilitychange", () => {
@@ -479,29 +498,26 @@ function renderCatalog() {
     const card = element("article", "product-card");
     card.dataset.name = product.name;
     card.dataset.category = product.category_id || "";
-    const imageBlock = element("div", "product-image");
-    if (product.image_url) {
-      const image = element("img");
-      image.src = product.image_url;
-      image.alt = product.name;
-      image.loading = "lazy";
-      image.addEventListener("error", () => {
-        imageBlock.replaceChildren(element("div", "product-image-placeholder", product.category_name || "Paperly"));
-      }, { once: true });
-      imageBlock.appendChild(image);
-    } else {
-      imageBlock.appendChild(element("div", "product-image-placeholder", product.category_name || "Paperly"));
-    }
+    const imageBlock = element("button", "product-image product-image-trigger");
+    imageBlock.type = "button";
+    imageBlock.setAttribute("aria-label", `View ${product.name} details`);
+    imageBlock.addEventListener("click", () => openProductDetails(product));
+    setProductImage(imageBlock, product);
+
     const details = element("div", "product-details");
     const description = element("div");
-    description.append(element("h3", "", product.name), element("p", "", product.description || product.sku));
+    const title = element("h3");
+    const titleButton = element("button", "product-name-trigger", product.name);
+    titleButton.type = "button";
+    titleButton.addEventListener("click", () => openProductDetails(product));
+    title.appendChild(titleButton);
+    description.append(title, element("p", "", product.description || product.sku));
     details.append(description, element("strong", "", money(product.unit_price)));
-    const unavailable = product.is_available !== true;
-    const stockText = element("small", "text-muted d-block mt-2",
-      unavailable ? "Currently unavailable" : "In Stock");
-    const add = element("button", "add-cart", unavailable ? "Unavailable" : "Add to bag +");
+    const availability = productAvailability(product);
+    const stockText = element("small", `product-availability ${availability.className}`, availability.label);
+    const add = element("button", "add-cart", availability.available ? "Add to Cart" : "Out of Stock");
     add.type = "button";
-    add.disabled = unavailable;
+    add.disabled = !availability.available;
     add.addEventListener("click", () => addToCart(product));
     card.append(imageBlock, details, stockText, add);
     return card;
@@ -511,19 +527,123 @@ function renderCatalog() {
   if (noProducts) noProducts.hidden = products.length > 0;
 }
 
+function productAvailability(product) {
+  if (product.is_available === true) {
+    return { available: true, label: "In Stock", className: "in-stock" };
+  }
+  if (product.is_available === false) {
+    return { available: false, label: "Out of Stock", className: "out-of-stock" };
+  }
+  return { available: false, label: "Availability unavailable", className: "availability-unknown" };
+}
+
+function setProductImage(target, product) {
+  const fallback = () => {
+    target.replaceChildren(element("div", "product-image-placeholder", product.category_name || "Paperly"));
+  };
+  if (!product.image_url) {
+    fallback();
+    return;
+  }
+
+  const image = element("img");
+  image.src = product.image_url;
+  image.alt = product.name || product.category_name || "Paperly stationery";
+  image.loading = "lazy";
+  image.addEventListener("error", fallback, { once: true });
+  target.replaceChildren(image);
+}
+
 function addProductSpecification(list, label, value) {
   if (value === undefined || value === null || String(value).trim() === "") return;
   const row = element("div", "product-spec-row");
   row.append(element("dt", "", label), element("dd", "", value));
   list.appendChild(row);
 }
-function addToCart(product) {
+
+function descriptionSpecification(description, pattern) {
+  const match = String(description || "").match(pattern);
+  return match?.[1]?.trim() || null;
+}
+
+function renderProductSpecifications(product) {
+  const specifications = byId("product-detail-specs");
+  if (!specifications) return;
+  specifications.replaceChildren();
+
+  addProductSpecification(specifications, "SKU", product.sku);
+  addProductSpecification(specifications, "Category", product.category_name);
+
+  const description = product.description || "";
+  const size = product.size
+    || product.product_size
+    || product.dimensions
+    || descriptionSpecification(description, /(?:^|[\s,;])(?:size|dimensions?)\s*[:\-]\s*([^.;\n]+)/i)
+    || descriptionSpecification(description, /\b((?:A|B)[0-5](?:\s*(?:size|format))?)\b/i);
+  const sheets = product.sheet_count
+    ?? product.sheets
+    ?? descriptionSpecification(description, /\b([\d,]+\s+sheets?)\b/i);
+  const pages = product.page_count
+    ?? product.pages
+    ?? descriptionSpecification(description, /\b([\d,]+\s+pages?)\b/i);
+
+  addProductSpecification(specifications, "Size", size);
+  addProductSpecification(specifications, "Sheets", sheets);
+  addProductSpecification(specifications, "Pages", pages);
+}
+
+function openProductDetails(product) {
+  const dialog = byId("product-detail-dialog");
+  if (!dialog) return;
+  selectedDetailProduct = product;
+  setProductImage(byId("product-detail-image"), product);
+  setText("product-detail-name", product.name);
+  setText("product-detail-category", product.category_name);
+  setText("product-detail-description", product.description || "No description available.");
+  setText("product-detail-price", money(product.unit_price));
+  renderProductSpecifications(product);
+  const availability = productAvailability(product);
+  const status = byId("product-detail-availability");
+  if (status) {
+    status.textContent = availability.label;
+    status.className = `product-availability ${availability.className}`;
+  }
+  byId("product-detail-quantity").value = "1";
+  byId("product-detail-add").disabled = !availability.available;
+  dialog.showModal();
+}
+
+function closeProductDetails() {
+  const dialog = byId("product-detail-dialog");
+  if (dialog?.open) dialog.close();
+  selectedDetailProduct = null;
+}
+
+function updateDetailQuantity(delta) {
+  const input = byId("product-detail-quantity");
+  if (!input) return;
+  const quantity = Number.parseInt(input.value, 10);
+  input.value = String(Math.max(1, (Number.isInteger(quantity) ? quantity : 1) + delta));
+}
+
+function addDetailProductToCart() {
+  const input = byId("product-detail-quantity");
+  if (!selectedDetailProduct || !input?.reportValidity()) return;
+  addToCart(selectedDetailProduct, Number(input.value));
+  closeProductDetails();
+}
+
+function addToCart(product, quantity = 1) {
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    showMessage("Choose a valid quantity.", true);
+    return;
+  }
   const item = cart.find(entry => entry.productId === product.id);
-  if (item) item.quantity += 1;
-  else cart.push({ productId: product.id, quantity: 1 });
+  if (item) item.quantity += quantity;
+  else cart.push({ productId: product.id, quantity });
   saveCart();
   renderCart();
-  showMessage(`${product.name} added to your bag.`);
+  showMessage(`${product.name} added to your cart.`);
 }
 
 function renderCart() {
@@ -549,24 +669,35 @@ function renderCart() {
   }
   const rows = cart.map(item => {
     const product = catalog.find(entry => entry.id === item.productId);
-    const row = element("div", "d-flex flex-wrap justify-content-between align-items-center gap-3 py-3 border-bottom");
-    const info = element("div");
+    const name = product?.name || "Unavailable product";
+    const row = element("div", "cart-item-row");
+    const image = element("div", "cart-product-image");
+    if (product) setProductImage(image, product);
+    else image.appendChild(element("div", "product-image-placeholder", "Paperly"));
+    const info = element("div", "cart-item-info");
     info.append(
-      element("strong", "", product?.name || "Unavailable product"),
+      element("strong", "", name),
       element("p", "small text-muted mb-0", `${money(product?.unit_price)} each`)
     );
-    const controls = element("div", "d-flex align-items-center gap-2");
-    const decrement = element("button", "btn btn-sm btn-outline-secondary", "−");
+    const lineSubtotal = element("strong", "cart-item-subtotal", money((Number(product?.unit_price) || 0) * item.quantity));
+    const controls = element("div", "cart-item-controls");
+    const quantityControls = element("div", "cart-quantity-controls");
+    const decrement = element("button", "cart-quantity-button", "−");
     decrement.type = "button";
-    decrement.setAttribute("aria-label", `Decrease ${product?.name || "product"} quantity`);
+    decrement.setAttribute("aria-label", `Decrease ${name} quantity`);
     decrement.addEventListener("click", () => changeCartQuantity(item.productId, -1));
-    const quantity = element("span", "", item.quantity);
-    const increment = element("button", "btn btn-sm btn-outline-secondary", "+");
+    const quantity = element("span", "cart-item-quantity", item.quantity);
+    const increment = element("button", "cart-quantity-button", "+");
     increment.type = "button";
-    increment.setAttribute("aria-label", `Increase ${product?.name || "product"} quantity`);
+    increment.setAttribute("aria-label", `Increase ${name} quantity`);
     increment.addEventListener("click", () => changeCartQuantity(item.productId, 1));
-    controls.append(decrement, quantity, increment);
-    row.append(info, controls);
+    quantityControls.append(decrement, quantity, increment);
+    const remove = element("button", "cart-remove-button", "Remove");
+    remove.type = "button";
+    remove.setAttribute("aria-label", `Remove ${name} from cart`);
+    remove.addEventListener("click", () => removeCartItem(item.productId));
+    controls.append(quantityControls, remove);
+    row.append(image, info, lineSubtotal, controls);
     return row;
   });
   target.replaceChildren(...rows);
@@ -577,6 +708,12 @@ function changeCartQuantity(productId, delta) {
   if (!item) return;
   item.quantity += delta;
   if (item.quantity <= 0) cart = cart.filter(entry => entry.productId !== productId);
+  saveCart();
+  renderCart();
+}
+
+function removeCartItem(productId) {
+  cart = cart.filter(entry => entry.productId !== productId);
   saveCart();
   renderCart();
 }
