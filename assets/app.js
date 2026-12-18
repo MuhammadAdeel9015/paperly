@@ -161,8 +161,16 @@ async function navigateForSignedInUser() {
 }
 
 function friendlyAuthError(error) {
-  if (error?.message?.toLowerCase().includes("email not confirmed")) {
-    return "Verify your email before signing in. Check your inbox for the confirmation link.";
+  const message = String(error?.message || "").toLowerCase();
+  if (message.includes("email not confirmed")) {
+    return "Verify your email before signing in. Use Resend verification email if the message did not arrive.";
+  }
+  if (message.includes("duplicate key")
+    || message.includes("users_email_partial_key")
+    || message.includes("already registered")
+    || message.includes("database error saving new user")
+    || error?.code === "23505") {
+    return "This email may already have an account. Sign in, or use Resend verification email if it is not verified yet.";
   }
   return error?.message || "Authentication could not be completed.";
 }
@@ -209,6 +217,41 @@ function initAuthentication() {
       }
       setStatus(status, "Account created. Check your email to verify the address before signing in.");
       signup.reset();
+    } catch (error) {
+      setStatus(status, friendlyAuthError(error), true);
+    }
+  });
+
+  byId("resend-verification")?.addEventListener("click", async () => {
+    const email = byId("signup-email")?.value.trim() || byId("login-email")?.value.trim();
+    if (!email) {
+      setStatus(status, "Enter your signup email address first.", true);
+      return;
+    }
+    setStatus(status, "Sending a new verification email…");
+    try {
+      const supabase = await getClient();
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: new URL("index.html", location.href).toString() }
+      });
+      if (error) throw error;
+      setStatus(status, "If this address has a pending signup, a new verification email has been requested. Check your inbox and spam folder.");
+    } catch (error) {
+      setStatus(status, friendlyAuthError(error), true);
+    }
+  });
+
+  byId("google-sign-in")?.addEventListener("click", async () => {
+    setStatus(status, "Connecting to Google…");
+    try {
+      const supabase = await getClient();
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: new URL("index.html", location.href).toString() }
+      });
+      if (error) throw error;
     } catch (error) {
       setStatus(status, friendlyAuthError(error), true);
     }
