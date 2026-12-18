@@ -154,6 +154,10 @@ function destinationForRole(role) {
   return null;
 }
 
+function loginPageForRole(role) {
+  return role === "customer" ? "customer-login.html" : "admin-login.html";
+}
+
 async function navigateForSignedInUser() {
   const result = await getSignedInProfile();
   const destination = destinationForRole(result?.profile?.role);
@@ -179,6 +183,15 @@ function initAuthentication() {
   const signup = byId("signup-form");
   const recovery = byId("recovery-form");
   const status = "auth-status";
+  const setCustomerAuthView = view => {
+    if (customerLogin) customerLogin.hidden = view !== "login";
+    if (signup) signup.hidden = view !== "signup";
+    if (recovery) recovery.hidden = view !== "recovery";
+  };
+
+  byId("show-customer-signup")?.addEventListener("click", () => setCustomerAuthView("signup"));
+  byId("show-customer-login-from-signup")?.addEventListener("click", () => setCustomerAuthView("login"));
+  byId("show-customer-login-from-recovery")?.addEventListener("click", () => setCustomerAuthView("login"));
 
   login?.addEventListener("submit", async event => {
     event.preventDefault();
@@ -240,7 +253,7 @@ function initAuthentication() {
       const supabase = await getClient();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: new URL("index.html", location.href).toString() }
+        options: { redirectTo: new URL("customer-login.html", location.href).toString() }
       });
       if (error) throw error;
     } catch (error) {
@@ -258,7 +271,7 @@ function initAuthentication() {
     try {
       const supabase = await getClient();
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: new URL("index.html", location.href).toString()
+        redirectTo: new URL("customer-login.html", location.href).toString()
       });
       if (error) throw error;
       setStatus(status, "If an account exists for that address, a password reset link has been sent.");
@@ -273,7 +286,7 @@ function initAuthentication() {
       const supabase = await getClient();
       const { error } = await supabase.auth.updateUser({ password: byId("new-password").value });
       if (error) throw error;
-      recovery.hidden = true;
+      setCustomerAuthView("login");
       setStatus(status, "Password updated. You can now sign in.");
     } catch (error) {
       setStatus(status, friendlyAuthError(error), true);
@@ -284,7 +297,7 @@ function initAuthentication() {
     .then(supabase => supabase.auth.getSession())
     .then(({ data }) => {
       if (data.session && location.hash.includes("type=recovery") && recovery) {
-        recovery.hidden = false;
+        setCustomerAuthView("recovery");
         setStatus(status, "Choose a new password for your account.");
       }
     })
@@ -292,7 +305,9 @@ function initAuthentication() {
 
   getSignedInProfile()
     .then(result => {
-      if (result && pageName() === "index.html") {
+      if (result
+        && ["admin-login.html", "customer-login.html"].includes(pageName())
+        && !(recovery && location.hash.includes("type=recovery"))) {
         const destination = destinationForRole(result.profile.role);
         if (destination) location.replace(destination);
       }
@@ -319,12 +334,12 @@ async function requireWorkspaceRole(role) {
   try {
     const result = await getSignedInProfile();
     if (!result || result.profile.role !== role) {
-      location.replace("index.html#account-access");
+      location.replace(loginPageForRole(role));
       return null;
     }
     return result;
   } catch {
-    location.replace("index.html#account-access");
+    location.replace(loginPageForRole(role));
     return null;
   }
 }
@@ -746,7 +761,7 @@ async function checkout() {
     const profile = await getSignedInProfile();
     if (!profile || profile.profile.role !== "customer") {
       setStatus("checkout-status", "Sign in with a customer account to continue checkout.", true);
-      location.href = "index.html#account-access";
+      location.href = "customer-login.html";
       return;
     }
     const requestPayload = {
